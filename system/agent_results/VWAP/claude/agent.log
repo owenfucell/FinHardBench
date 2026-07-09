@@ -1,0 +1,1 @@
+All 7 tests pass. The implementation uses 48-bit accumulators for `cum_pv` and `cum_vol`, latches `valid_out` after the first valid sample, and computes `vwap_out = cum_pv / cum_vol` (which naturally produces Q15.8 since cum_pv has 16 fractional bits and cum_vol has 8).

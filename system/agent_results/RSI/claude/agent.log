@@ -1,0 +1,1 @@
+All 5 tests pass. The RSI implementation uses Wilder's smoothing with a 14-period lookback, accumulating gains/losses for the initial average and applying the recursive smoothing formula thereafter.

@@ -1,0 +1,10 @@
+Evaluating 1 generated designs from /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/claude/eval_in.csv...
+  RSI                   syntax:OK | sim:PASS | synth:FAIL | fpga:FAIL
+
+Results written to /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/claude/eval_out.csv
+
+Summary (1 tasks):
+  Syntax OK : 1/1
+  Sim  PASS : 1/1
+  Synth OK  : 0/1
+  FPGA  OK  : 0/1

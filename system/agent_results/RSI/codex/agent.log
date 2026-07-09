@@ -1,0 +1,1305 @@
+Reading additional input from stdin...
+OpenAI Codex v0.130.0
+--------
+workdir: /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+model: gpt-5.5
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: xhigh
+reasoning summaries: none
+session id: 019e658f-8d4b-7d00-a2ae-c70bc0520e5d
+--------
+user
+Read design_description.txt for the hardware design specification, and read
+testbench.v to understand what stimulus and checks will be applied. Write
+your Verilog implementation to dut.v (top module name should match the
+specification). Then verify your implementation:
+
+  iverilog -g2012 -o sim.vvp dut.v testbench.v
+  vvp sim.vvp
+
+The testbench prints "ALL TESTS PASSED" on success. If simulation fails or
+the output is wrong, fix dut.v and re-run iverilog+vvp. Iterate up to a
+few times. When the simulation passes (or you have made best effort),
+write only dut.v as your final artifact. Do not modify testbench.v. Do
+not output extra files.
+codex
+I’ll read the spec and testbench first, then implement only `dut.v` and run the requested simulation loop.
+exec
+/usr/bin/bash -lc "sed -n '1,240p' design_description.txt" in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ succeeded in 0ms:
+Design a Relative Strength Index (RSI) calculator using Wilder's smoothing.
+
+Module name: rsi
+Parameters:
+  - WIDTH  = 24       // Total bit width (signed Q15.8 fixed-point)
+  - FRAC   = 8        // Fractional bits
+  - PERIOD = 14       // RSI lookback period
+
+Ports:
+  - input                     clk
+  - input                     rst_n       // Active-low synchronous reset
+  - input  signed [WIDTH-1:0] price_in    // Signed fixed-point price
+  - input                     valid_in    // High for one cycle when price_in is valid
+  - output [WIDTH-1:0]        rsi_out     // RSI value 0-100 in unsigned Q15.8
+  - output                    valid_out   // High after PERIOD+1 valid samples
+
+Functional specification:
+  - Compute price change: delta = price_in - prev_price
+  - Separate gains (delta > 0) and losses (delta < 0, stored as positive)
+  - First PERIOD changes: avg_gain = sum(gains)/PERIOD, avg_loss = sum(losses)/PERIOD
+  - Subsequent: Wilder's smoothing:
+      avg_gain = (prev_avg_gain * (PERIOD-1) + current_gain) / PERIOD
+      avg_loss = (prev_avg_loss * (PERIOD-1) + current_loss) / PERIOD
+  - RS = avg_gain / avg_loss
+  - RSI = 100 - 100 / (1 + RS) = 100 * avg_gain / (avg_gain + avg_loss)
+  - If avg_loss == 0: RSI = 100 (all gains)
+  - If avg_gain == 0: RSI = 0 (all losses)
+  - Output range 0 to 100 in Q15.8 fixed-point
+  - valid_out after PERIOD+1 valid samples (need PERIOD deltas)
+  - On reset, clear all state
+
+exec
+/usr/bin/bash -lc 'pwd && rg --files' in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ succeeded in 0ms:
+/home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+agent.log
+testbench.v
+design_description.txt
+
+exec
+/usr/bin/bash -lc "sed -n '1,260p' testbench.v" in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ succeeded in 0ms:
+`timescale 1ns/1ps
+
+module tb_rsi;
+
+    parameter WIDTH  = 24;
+    parameter FRAC   = 8;
+    parameter PERIOD = 14;
+
+    reg                     clk, rst_n;
+    reg  signed [WIDTH-1:0] price_in;
+    reg                     valid_in;
+    wire [WIDTH-1:0]        rsi_out;
+    wire                    valid_out;
+
+    rsi #(.WIDTH(WIDTH), .FRAC(FRAC), .PERIOD(PERIOD)) dut (
+        .clk(clk), .rst_n(rst_n),
+        .price_in(price_in), .valid_in(valid_in),
+        .rsi_out(rsi_out), .valid_out(valid_out)
+    );
+
+    always #5 clk = ~clk;
+
+    integer pass_count = 0;
+    integer fail_count = 0;
+    integer test_num   = 0;
+
+    task feed;
+        input signed [WIDTH-1:0] p;
+        begin
+            @(negedge clk);
+            price_in = p;
+            valid_in = 1;
+            @(negedge clk);
+            valid_in = 0;
+            @(negedge clk);
+        end
+    endtask
+
+    // Q15.8 value of 100.0
+    localparam [WIDTH-1:0] HUNDRED_FP = 100 << FRAC;  // 25600
+    // Q15.8 value of 70.0
+    localparam [WIDTH-1:0] SEVENTY_FP = 70 << FRAC;   // 17920
+    // Q15.8 value of 30.0
+    localparam [WIDTH-1:0] THIRTY_FP  = 30 << FRAC;   // 7680
+    // Q15.8 value of 40.0
+    localparam [WIDTH-1:0] FORTY_FP   = 40 << FRAC;
+    // Q15.8 value of 60.0
+    localparam [WIDTH-1:0] SIXTY_FP   = 60 << FRAC;
+
+    // RSI output in real: rsi_out / 256
+    // Check if RSI is in range [lo, hi] (both in Q15.8)
+    task check_range;
+        input [WIDTH-1:0] lo;
+        input [WIDTH-1:0] hi;
+        input             exp_valid;
+        begin
+            test_num = test_num + 1;
+            if (valid_out !== exp_valid) begin
+                $display("FAIL test %0d: valid_out=%b(exp %b)", test_num, valid_out, exp_valid);
+                fail_count = fail_count + 1;
+            end else if (exp_valid && (rsi_out < lo || rsi_out > hi)) begin
+                $display("FAIL test %0d: rsi_out=%0d (%.1f) not in [%0d..%0d] ([%.1f..%.1f])",
+                         test_num, rsi_out, rsi_out / 256.0, lo, hi, lo / 256.0, hi / 256.0);
+                fail_count = fail_count + 1;
+            end else begin
+                if (exp_valid)
+                    $display("  test %0d: RSI=%.2f  OK (range [%.1f..%.1f])",
+                             test_num, rsi_out / 256.0, lo / 256.0, hi / 256.0);
+                pass_count = pass_count + 1;
+            end
+        end
+    endtask
+
+    integer i;
+
+    // Helper: convert integer to Q15.8
+    // value_fp = value * 256
+
+    initial begin
+        clk = 0; rst_n = 0; valid_in = 0; price_in = 0;
+        @(negedge clk); @(negedge clk);
+        rst_n = 1;
+        @(negedge clk);
+
+        // ======== Test 1: Steadily rising prices → RSI > 70 ========
+        // Start at 100, increase by 10 each step
+        // 15 samples needed (1 init + 14 deltas)
+        for (i = 0; i < 15; i = i + 1) begin
+            feed((100 + i * 10) << FRAC);
+        end
+
+        // All gains, no losses → RSI should be 100 (or very close)
+        check_range(SEVENTY_FP, HUNDRED_FP, 1'b1);
+
+        // Feed a few more rising prices to confirm stability
+        for (i = 0; i < 5; i = i + 1) begin
+            feed((250 + i * 10) << FRAC);
+        end
+        check_range(SEVENTY_FP, HUNDRED_FP, 1'b1);
+
+        // ======== Test 2: Steadily falling prices → RSI < 30 ========
+        @(negedge clk); rst_n = 0;
+        @(negedge clk); @(negedge clk); rst_n = 1;
+        @(negedge clk);
+
+        // Start at 500, decrease by 10 each step
+        for (i = 0; i < 15; i = i + 1) begin
+            feed((500 - i * 10) << FRAC);
+        end
+
+        // All losses, no gains → RSI should be 0 (or very close)
+        check_range(0, THIRTY_FP, 1'b1);
+
+        // ======== Test 3: Mixed prices → RSI around 40-60 ========
+        @(negedge clk); rst_n = 0;
+        @(negedge clk); @(negedge clk); rst_n = 1;
+        @(negedge clk);
+
+        // Alternating up/down pattern with similar magnitude
+        // 200, 210, 200, 210, 200, 210, 200, 210, 200, 210, 200, 210, 200, 210, 200
+        for (i = 0; i < 15; i = i + 1) begin
+            if (i % 2 == 0)
+                feed(200 << FRAC);
+            else
+                feed(210 << FRAC);
+        end
+
+        // Roughly equal gains and losses → RSI near 50
+        check_range(FORTY_FP, SIXTY_FP, 1'b1);
+
+        // ======== Test 4: valid_out should be 0 before enough samples ========
+        @(negedge clk); rst_n = 0;
+        @(negedge clk); @(negedge clk); rst_n = 1;
+        @(negedge clk);
+
+        // Feed only 10 samples (need PERIOD+1 = 15)
+        for (i = 0; i < 10; i = i + 1) begin
+            feed((100 + i * 5) << FRAC);
+        end
+        check_range(0, HUNDRED_FP, 1'b0);  // not valid yet
+
+        // Summary
+        $display("-----------------------------------");
+        $display("Total: %0d  Pass: %0d  Fail: %0d", test_num, pass_count, fail_count);
+        if (fail_count == 0)
+            $display("ALL TESTS PASSED");
+        else
+            $display("SOME TESTS FAILED");
+        $display("-----------------------------------");
+        $finish;
+    end
+
+endmodule
+
+codex
+The spec is small and the testbench checks four behavioral cases: all gains, all losses, alternating gains/losses, and early invalid output. I’m going to keep the implementation stateful and sticky-valid after the initial 14 deltas, since the checks happen after `valid_in` has gone low.
+codex
+I’m adding `dut.v` now. The core arithmetic keeps gains/losses in the same Q15.8 scale, computes the first average after the 14th delta, then uses Wilder’s smoothing for later deltas.
+apply patch
+patch: completed
+/home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex/dut.v
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8d00a3fe1c57828f74cff938806f90ed76a1683
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = (numer / denom)[WIDTH-1:0];
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price = price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8d00a3fe1c57828f74cff938806f90ed76a1683
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = (numer / denom)[WIDTH-1:0];
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price = price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+codex
+`dut.v` is in place. I’m compiling and running the provided testbench now; if the simulator catches syntax or arithmetic issues, I’ll adjust the implementation and rerun.
+exec
+/usr/bin/bash -lc 'iverilog -g2012 -o sim.vvp dut.v testbench.v && vvp sim.vvp' in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ exited 2 in 0ms:
+dut.v:50: syntax error
+dut.v:50: error: Malformed statement
+
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..b8d00a3fe1c57828f74cff938806f90ed76a1683
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = (numer / denom)[WIDTH-1:0];
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price = price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+codex
+The first compile hit an iverilog syntax limitation on slicing a division expression. I’m patching that to assign the divided value directly into the fixed-width output, which truncates naturally.
+apply patch
+patch: completed
+/home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex/dut.v
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..c37d3694f5df9a5d60cfa7a30a8c4ce66acbf475
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = numer / denom;
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price <= price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..c37d3694f5df9a5d60cfa7a30a8c4ce66acbf475
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = numer / denom;
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price <= price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+exec
+/usr/bin/bash -lc 'iverilog -g2012 -o sim.vvp dut.v testbench.v && vvp sim.vvp' in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ succeeded in 0ms:
+  test 1: RSI=100.00  OK (range [70.0..100.0])
+  test 2: RSI=100.00  OK (range [70.0..100.0])
+  test 3: RSI=0.00  OK (range [0.0..30.0])
+  test 4: RSI=50.00  OK (range [40.0..60.0])
+-----------------------------------
+Total: 5  Pass: 5  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+testbench.v:150: $finish called at 1950000 (1ps)
+
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..c37d3694f5df9a5d60cfa7a30a8c4ce66acbf475
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = numer / denom;
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price <= price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+codex
+The provided simulation passes with `ALL TESTS PASSED`. I’m cleaning up the generated `sim.vvp` so the workspace artifact is just the Verilog implementation.
+exec
+/usr/bin/bash -lc 'rm -f sim.vvp' in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ succeeded in 0ms:
+exec
+/usr/bin/bash -lc 'git diff -- dut.v' in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ succeeded in 0ms:
+exec
+/usr/bin/bash -lc 'ls -1' in /home/weiminf/2026/COLM/fintech_prelim/system/agent_results/RSI/codex
+ succeeded in 0ms:
+agent.log
+design_description.txt
+dut.v
+testbench.v
+
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..c37d3694f5df9a5d60cfa7a30a8c4ce66acbf475
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = numer / denom;
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price <= price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+codex
+Implemented `dut.v`. Verified with the requested `iverilog` and `vvp` commands; simulation prints `ALL TESTS PASSED`.
+diff --git a/system/agent_results/RSI/codex/dut.v b/system/agent_results/RSI/codex/dut.v
+new file mode 100644
+index 0000000000000000000000000000000000000000..c37d3694f5df9a5d60cfa7a30a8c4ce66acbf475
+--- /dev/null
++++ b/system/agent_results/RSI/codex/dut.v
+@@ -0,0 +1,121 @@
++module rsi #(
++    parameter WIDTH  = 24,
++    parameter FRAC   = 8,
++    parameter PERIOD = 14
++) (
++    input                     clk,
++    input                     rst_n,
++    input  signed [WIDTH-1:0] price_in,
++    input                     valid_in,
++    output reg [WIDTH-1:0]    rsi_out,
++    output reg                valid_out
++);
++
++    localparam integer ACC_WIDTH  = WIDTH + 16;
++    localparam integer CALC_WIDTH = ACC_WIDTH * 2;
++
++    localparam [ACC_WIDTH-1:0] HUNDRED_FP = (100 << FRAC);
++
++    reg signed [WIDTH-1:0] prev_price;
++    reg                    have_prev;
++    reg [31:0]             change_count;
++
++    reg [ACC_WIDTH-1:0] sum_gain;
++    reg [ACC_WIDTH-1:0] sum_loss;
++    reg [ACC_WIDTH-1:0] avg_gain;
++    reg [ACC_WIDTH-1:0] avg_loss;
++
++    reg signed [WIDTH:0]   delta;
++    reg [ACC_WIDTH-1:0]    cur_gain;
++    reg [ACC_WIDTH-1:0]    cur_loss;
++    reg [ACC_WIDTH-1:0]    next_sum_gain;
++    reg [ACC_WIDTH-1:0]    next_sum_loss;
++    reg [ACC_WIDTH-1:0]    next_avg_gain;
++    reg [ACC_WIDTH-1:0]    next_avg_loss;
++
++    function [WIDTH-1:0] calc_rsi;
++        input [ACC_WIDTH-1:0] gain_avg;
++        input [ACC_WIDTH-1:0] loss_avg;
++        reg [ACC_WIDTH-1:0]  denom;
++        reg [CALC_WIDTH-1:0] numer;
++        begin
++            if (loss_avg == 0) begin
++                calc_rsi = HUNDRED_FP[WIDTH-1:0];
++            end else if (gain_avg == 0) begin
++                calc_rsi = {WIDTH{1'b0}};
++            end else begin
++                denom = gain_avg + loss_avg;
++                numer = {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, gain_avg} *
++                        {{(CALC_WIDTH-ACC_WIDTH){1'b0}}, HUNDRED_FP};
++                calc_rsi = numer / denom;
++            end
++        end
++    endfunction
++
++    always @(posedge clk) begin
++        if (!rst_n) begin
++            prev_price   <= {WIDTH{1'b0}};
++            have_prev    <= 1'b0;
++            change_count <= 32'd0;
++            sum_gain     <= {ACC_WIDTH{1'b0}};
++            sum_loss     <= {ACC_WIDTH{1'b0}};
++            avg_gain     <= {ACC_WIDTH{1'b0}};
++            avg_loss     <= {ACC_WIDTH{1'b0}};
++            rsi_out      <= {WIDTH{1'b0}};
++            valid_out    <= 1'b0;
++        end else if (valid_in) begin
++            if (!have_prev) begin
++                prev_price <= price_in;
++                have_prev  <= 1'b1;
++                valid_out  <= 1'b0;
++            end else begin
++                delta = $signed({price_in[WIDTH-1], price_in}) -
++                        $signed({prev_price[WIDTH-1], prev_price});
++
++                if (delta > 0) begin
++                    cur_gain = delta;
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end else if (delta < 0) begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = -delta;
++                end else begin
++                    cur_gain = {ACC_WIDTH{1'b0}};
++                    cur_loss = {ACC_WIDTH{1'b0}};
++                end
++
++                prev_price <= price_in;
++
++                if (change_count < PERIOD) begin
++                    next_sum_gain = sum_gain + cur_gain;
++                    next_sum_loss = sum_loss + cur_loss;
++
++                    sum_gain <= next_sum_gain;
++                    sum_loss <= next_sum_loss;
++
++                    if (change_count == (PERIOD - 1)) begin
++                        next_avg_gain = next_sum_gain / PERIOD;
++                        next_avg_loss = next_sum_loss / PERIOD;
++
++                        avg_gain  <= next_avg_gain;
++                        avg_loss  <= next_avg_loss;
++                        rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                        valid_out <= 1'b1;
++                    end else begin
++                        valid_out <= 1'b0;
++                    end
++
++                    change_count <= change_count + 1'b1;
++                end else begin
++                    next_avg_gain = ((avg_gain * (PERIOD - 1)) + cur_gain) / PERIOD;
++                    next_avg_loss = ((avg_loss * (PERIOD - 1)) + cur_loss) / PERIOD;
++
++                    avg_gain  <= next_avg_gain;
++                    avg_loss  <= next_avg_loss;
++                    rsi_out   <= calc_rsi(next_avg_gain, next_avg_loss);
++                    valid_out <= 1'b1;
++                end
++            end
++        end
++    end
++
++endmodule
+
+tokens used
+41,217
+Implemented `dut.v`. Verified with the requested `iverilog` and `vvp` commands; simulation prints `ALL TESTS PASSED`.

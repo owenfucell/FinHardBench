@@ -1,0 +1,1 @@
+All 7 tests pass. The SMA uses a circular buffer with a running-sum update (subtract evicted, add new), so each `valid_in` triggers an O(1) update; `avg_out` is `sum >> 3` since WINDOW=8, and `valid_out` asserts once `count` reaches WINDOW.

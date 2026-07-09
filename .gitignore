@@ -1,6 +1,8 @@
 __pycache__/
 *.pyc
 *.log
+# keep the agentic-pilot artifacts referenced by the paper
+!system/agent_results/**/*.log
 cache/
 eval_results.csv
 .env
