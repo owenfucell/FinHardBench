@@ -1,0 +1,4 @@
+{
+    "knobs": {},
+    "pareto_motivation": "No meaningful knobs; ARP fields are protocol-defined at fixed widths"
+}

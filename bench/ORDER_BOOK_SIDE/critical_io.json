@@ -1,0 +1,7 @@
+{
+    "critical_input": "add",
+    "critical_output": "best_price",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Order to book update latency"
+}

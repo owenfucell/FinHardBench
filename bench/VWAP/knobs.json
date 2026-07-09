@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32], "description": "Price/volume data width", "impact": "wider = larger multiplier for price*volume"},
+        "ACC_W": {"options": [32, 40, 48, 56], "description": "Internal accumulator width", "impact": "wider = handles more cumulative volume before overflow, larger divider"}
+    },
+    "pareto_motivation": "High-volume instruments need wider accumulators to avoid intraday overflow; narrow suffices for low-volume markets"
+}

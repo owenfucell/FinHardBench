@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "PRICE_W": {"options": [16, 24, 32], "description": "Price field width", "impact": "wider = larger subtractor for spread calculation"}
+    },
+    "pareto_motivation": "Equity tick sizes need fewer bits than crypto sub-penny prices"
+}

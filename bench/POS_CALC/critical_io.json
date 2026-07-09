@@ -1,0 +1,7 @@
+{
+    "critical_input": "trade_valid",
+    "critical_output": "net_position",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Position update after fill"
+}

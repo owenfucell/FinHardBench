@@ -1,0 +1,14 @@
+design_id,task,tag,top,ecp5_fmax_mhz,fmax_mhz,wns_ns,crit_path_ns,lut_used,ff_used,dsp_used,bram_used,has_clk,part,clk_period_ns,ok,error,rc,elapsed_s
+VWAP_golden,VWAP,golden,vwap,215.94,981.35,3.981,1.019,2504,97,18,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,106.47326421737671
+VWAP_gpt54_t2,VWAP,gpt-5.4 t=2 (uses '/' operator),vwap,2.95,22.11,-40.238,45.238,2952,123,18,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,911.2974879741669
+SMA_golden,SMA,golden,sma,131.77,482.63,2.928,2.072,115,226,0,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,92.22245955467224
+EMA_golden,EMA,golden,ema,76.68,383.14,2.390,2.610,33,25,18,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,92.73745894432068
+RSI_golden,RSI,golden,rsi,10.39,170.39,-0.869,5.869,2776,144,9,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,169.72119808197021
+ORDER_BOOK_SIDE_golden,ORDER_BOOK_SIDE,golden,order_book_side,33.32,217.06,0.393,4.607,1185,668,0,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,119.71135401725769
+RSI_claude46_t1,RSI,"claude-4.6 t=1 (sim fail, routed)",rsi,3.88,31.61,-26.635,31.635,4708,158,18,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,289.9134085178375
+BS_CALL_PRICE_golden,BS_CALL_PRICE,golden,bs_call_price,,,,,,,,,,,,False,metrics.json missing,3,21.338810682296753
+BS_CALL_PRICE_gemini_t1,BS_CALL_PRICE,gemini-3.1 t=1 (sigmoid for N(x)),bs_call_price,3.29,,,,,,,,,,,False,TIMEOUT,,1800.003911972046
+S2_ORDER_BOOK_seq_4,DSE-S2,seq_4 (the DSE-optimal choice),order_book_side,46.52,231.75,0.685,4.315,649,491,0,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,108.89819383621216
+S2_ORDER_BOOK_par_8,DSE-S2,par_8 (LLMs tend to pick this initially),order_book_side,34.73,215.70,0.364,4.636,1219,668,0,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,129.60066771507263
+S1_FAST_DEC_comb,DSE-S1,comb (the DSE-optimal choice),fast_field_decoder,713.78,1222.49,4.182,0.818,32,46,0,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,90.26386499404907
+S1_FAST_DEC_pipelined,DSE-S1,pipelined (alternative),fast_field_decoder,640.61,1447.18,4.309,0.691,32,64,0,0,1,xcku5p-ffvb676-2-e,5.0,True,,0,91.94069623947144

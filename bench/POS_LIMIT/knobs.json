@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32, 48], "description": "Position/quantity width", "impact": "wider = larger adder and comparator for limit check"}
+    },
+    "pareto_motivation": "Must match POS_CALC width; wider needed for instruments with large position limits"
+}

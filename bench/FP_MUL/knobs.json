@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32, 48], "description": "Fixed-point bit width", "impact": "multiplier area grows quadratically with WIDTH"},
+        "FRAC": {"options": [4, 8, 12, 16], "description": "Fractional bits", "impact": "changes interpretation but not hardware complexity"}
+    },
+    "pareto_motivation": "Price precision requirements vary by market (equities: 4 decimal, crypto: 8 decimal). Multiplier area grows quadratically with WIDTH."
+}

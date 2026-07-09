@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32, 48], "description": "Position/quantity width", "impact": "wider = larger adders for accumulation"}
+    },
+    "pareto_motivation": "Small accounts need fewer bits; institutional position tracking requires wider counters to avoid overflow"
+}

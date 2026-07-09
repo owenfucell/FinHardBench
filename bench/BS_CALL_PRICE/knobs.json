@@ -1,0 +1,15 @@
+{
+    "knobs": {
+        "WIDTH": {
+            "options": [24, 32, 48],
+            "description": "Total fixed-point bit width (Q(WIDTH-FRAC).FRAC)",
+            "impact": "Wider = more precision for chained multiplications in BS formula, longer critical path"
+        },
+        "PRECISION": {
+            "options": [3, 4, 5],
+            "description": "Number of Taylor series terms for exp(-x) approximation",
+            "impact": "More terms = better accuracy for discount factor, more multiplier stages"
+        }
+    },
+    "pareto_motivation": "In real-time options market-making, the BS call price must be recomputed on every spot tick. WIDTH=24 with PRECISION=3 gives fast rough prices; WIDTH=48 with PRECISION=5 gives institutional-grade accuracy."
+}

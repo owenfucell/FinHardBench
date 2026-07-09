@@ -1,0 +1,7 @@
+{
+    "critical_input": "data_valid",
+    "critical_output": "crc_valid",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "CRC-32 byte processing and output latency"
+}

@@ -1,0 +1,7 @@
+{
+    "critical_input": "req_valid",
+    "critical_output": "resp_valid",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "ARP reply generation latency"
+}

@@ -1,0 +1,7 @@
+{
+    "critical_input": "a",
+    "critical_output": "eq",
+    "type": "combinational",
+    "pipeline_stages": 0,
+    "description": "Price comparison for order matching"
+}

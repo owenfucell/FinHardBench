@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32], "description": "Price data width", "impact": "wider = larger multipliers for alpha blending"},
+        "ALPHA_FRAC": {"options": [6, 8, 10, 12], "description": "Precision of smoothing factor (Q0.ALPHA_FRAC)", "impact": "higher = finer alpha resolution, wider multiplier"}
+    },
+    "pareto_motivation": "Different EMA periods require different alpha precision; short periods need less precision than long ones"
+}

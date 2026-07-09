@@ -1,0 +1,7 @@
+{
+    "critical_input": "request",
+    "critical_output": "allow",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Throttle decision"
+}

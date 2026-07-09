@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "WINDOW": {"options": [4, 8, 16, 32, 64], "description": "Moving average window size", "impact": "larger window = more registers, wider adder tree"},
+        "WIDTH": {"options": [16, 24, 32], "description": "Price data width", "impact": "wider = slower accumulator"}
+    },
+    "pareto_motivation": "Trading strategies use different indicator periods (4=scalping, 20=swing, 200=trend)"
+}

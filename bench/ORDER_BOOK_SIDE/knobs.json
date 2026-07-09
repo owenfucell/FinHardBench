@@ -1,0 +1,19 @@
+{
+    "knobs": {
+        "architecture": {
+            "options": ["sequential", "parallel"],
+            "description": "sequential: shift-register insertion, O(DEPTH) cycles | parallel: comparator-tree insertion, O(1) cycles",
+            "impact": "latency vs area tradeoff"
+        },
+        "DEPTH": {
+            "options": [4, 8, 16, 32],
+            "description": "Number of price levels in the order book",
+            "impact": "deeper = more levels but more comparators/area"
+        }
+    },
+    "golden_variants": {
+        "sequential": "golden.v",
+        "parallel": "golden_parallel.v"
+    },
+    "pareto_motivation": "In HFT order books, insertion latency directly affects time-to-trade. Parallel insertion trades area for single-cycle insert, critical when order book updates are on the hot path."
+}

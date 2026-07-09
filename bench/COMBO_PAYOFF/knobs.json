@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "MAX_LEGS": {"options": [2, 4, 8], "description": "Number of option legs in the combination", "impact": "more legs = more comparators and wider adder tree"},
+        "WIDTH":    {"options": [24, 32],   "description": "Fixed-point data width", "impact": "wider = higher strike/premium precision"}
+    },
+    "pareto_motivation": "Common strategies range from 2-leg spreads to 8-leg custom combos; wider precision for high-value contracts"
+}

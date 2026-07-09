@@ -1,0 +1,10 @@
+{
+    "knobs": {
+        "WIDTH": {
+            "options": [24, 32, 48],
+            "description": "Total fixed-point bit width (Q(WIDTH-FRAC).FRAC)",
+            "impact": "Wider = more precision for transcendental function approximations, longer multiplier chains"
+        }
+    },
+    "pareto_motivation": "Delta hedging in HFT requires fast recomputation on every tick. WIDTH=24 gives rough deltas sufficient for coarse hedging; WIDTH=48 provides precision for tight portfolio risk management."
+}

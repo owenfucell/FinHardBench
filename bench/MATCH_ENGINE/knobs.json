@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "PRICE_W": {"options": [16, 24, 32], "description": "Price field width", "impact": "wider = larger comparator for price matching"},
+        "QTY_W": {"options": [8, 16, 24, 32], "description": "Quantity field width", "impact": "wider = larger subtractor for remaining qty"}
+    },
+    "pareto_motivation": "Retail venues handle small lots (narrow QTY_W), institutional venues need wide fields for block trades"
+}

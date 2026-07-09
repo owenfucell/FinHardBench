@@ -1,0 +1,7 @@
+{
+    "critical_input": "bid_update",
+    "critical_output": "spread",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Quote update to spread"
+}

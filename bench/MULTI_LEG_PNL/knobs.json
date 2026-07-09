@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "MAX_LEGS": {"options": [2, 4, 8], "description": "Number of option legs", "impact": "more legs = more multipliers and wider accumulator tree"},
+        "WIDTH":    {"options": [24, 32],   "description": "Fixed-point data width", "impact": "wider = larger multipliers per leg"}
+    },
+    "pareto_motivation": "Trading desks use 2-8 legs; wider precision needed for large notional positions"
+}

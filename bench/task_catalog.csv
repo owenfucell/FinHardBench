@@ -1,0 +1,34 @@
+task_id,layer,description,type,critical_input,critical_output,pipeline_stages,domain_rationale
+FP_ADD,L1: Financial Arithmetic,Fixed-point adder with saturation,combinational,a,sum,0,Arithmetic latency in pricing pipeline
+FP_MUL,L1: Financial Arithmetic,Fixed-point multiplier with rounding,combinational,a,product,0,Multiplication latency in pricing
+FP_DIV,L1: Financial Arithmetic,Pipelined fixed-point divider,sequential,valid_in,valid_out,33,Division completion latency
+FP_CMP,L1: Financial Arithmetic,Fixed-point comparator with epsilon,combinational,a,eq,0,Price comparison for order matching
+TICK_ACCUM,L1: Financial Arithmetic,Tick-aligned price accumulator,sequential,valid_in,valid_out,1,Tick crossing detection and accumulation latency
+RUNNING_AVG,L1: Financial Arithmetic,Dynamic-divisor running average (TWAP),sequential,valid_in,valid_out,49,Running average computation latency (dominated by division)
+SMA,L2: Trading Indicators,Simple Moving Average,sequential,valid_in,valid_out,1,Indicator update after new tick
+EMA,L2: Trading Indicators,Exponential Moving Average,sequential,valid_in,valid_out,1,EMA update latency
+MACD,L2: Trading Indicators,Moving Average Convergence/Divergence,sequential,valid_in,valid_out,1,Signal generation latency
+RSI,L2: Trading Indicators,Relative Strength Index,sequential,valid_in,valid_out,1,RSI computation latency
+VWAP,L2: Trading Indicators,Volume-Weighted Average Price,sequential,valid_in,valid_out,1,VWAP update latency
+MINMAX,L2: Trading Indicators,Sliding window min/max tracker,sequential,valid_in,valid_out,1,Min/max update latency
+UDP_RX,L3: Protocol & Hashing,UDP packet parser,sequential,data_valid,payload_valid,1,Header parse to payload delivery
+FAST_FIELD,L3: Protocol & Hashing,FAST protocol field decoder (stop-bit),sequential,byte_valid,field_valid,1,Field decode latency per byte
+FAST_MSG,L3: Protocol & Hashing,FAST multi-field message decoder,sequential,byte_valid,msg_valid,1,Message decode latency
+ARP_RESP,L3: Protocol & Hashing,ARP response generator,sequential,req_valid,resp_valid,1,ARP reply generation latency
+CRC32,L3: Protocol & Hashing,CRC-32 checksum calculator,sequential,data_valid,crc_valid,1,CRC-32 byte processing and output latency
+SYMBOL_HASH,L3: Protocol & Hashing,FNV-1a instrument symbol hash,sequential,char_valid,hash_valid,1,Symbol hash computation and output latency
+PRIO_Q,L4: Order Book & Matching,Priority queue (sorted insert/delete),sequential,push,min_out,1,Insert to min-readable latency
+ORDER_BOOK_SIDE,L4: Order Book & Matching,Single-side order book,sequential,add,best_price,1,Order to book update latency
+BBO_TRACK,L4: Order Book & Matching,Best bid/offer tracker,sequential,bid_update,spread,1,Quote update to spread
+MATCH_ENGINE,L4: Order Book & Matching,Simple order matching engine,sequential,order_valid,match_valid,1,Time-to-trade (most critical in HFT)
+POS_CALC,L4: Order Book & Matching,Position calculator,sequential,trade_valid,net_position,1,Position update after fill
+POS_LIMIT,L5: Options & Risk,Position limit checker,combinational,order_qty,allow,0,Pre-trade risk check
+PRICE_GUARD,L5: Options & Risk,Price anomaly detector,combinational,current_price,alert,0,Circuit breaker response
+RATE_LIMIT,L5: Options & Risk,Token bucket rate limiter,sequential,request,allow,1,Throttle decision
+PNL_CALC,L5: Options & Risk,Real-time P&L calculator,sequential,valid_in,valid_out,1,Mark-to-market update
+BS_CALL_PRICE,L5: Options & Risk,Black-Scholes call option pricer,sequential,valid_in,valid_out,40,"Full Black-Scholes call price computation latency including ln, sqrt, exp, and two CDF evaluations"
+OPTION_DELTA,L5: Options & Risk,Black-Scholes delta,sequential,valid_in,valid_out,40,"Delta computation latency including ln, sqrt, exp, and CDF approximation"
+GREEKS_BUNDLE,L5: Options & Risk,Option Greeks (delta+gamma+theta),sequential,valid_in,valid_out,45,Greeks bundle computation latency; shares intermediates for delta/gamma/theta
+BINOM_PRICER,L5: Options & Risk,Binomial tree option pricer,sequential,valid_in,valid_out,N_STEPS*(N_STEPS+1)/2 + N_STEPS + setup,Binomial tree backward-induction latency; grows quadratically with N_STEPS
+MULTI_LEG_PNL,L5: Options & Risk,Multi-leg position P&L,sequential,valid_in,valid_out,1,Multi-leg position P&L aggregation
+COMBO_PAYOFF,L5: Options & Risk,Options combo expiry payoff,sequential,valid_in,valid_out,1,Options combination expiry payoff calculation

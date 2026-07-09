@@ -1,0 +1,145 @@
+task_id,syntax_ok,sim_pass,synth_ok,fpga_ok,fmax_mhz,lc_used,lc_total,timing_logic_ns,timing_routing_ns,timing_total_ns,sim_output
+ARP_RESP,1,1,1,0,,68,83640,,,,"PASS test 1: matching IP ARP reply
+PASS test 2: resp_valid de-asserts after 1 cycle
+PASS test 3: non-matching IP, no reply
+PASS test 4: second matching request
+PASS test 5: back-to-back request A
+PASS test 6: back-to-back request B
+PASS test 7: req_valid=0, no response
+-----------------------------------
+Total: 7  Pass: 7  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/ARP_RESP/testbench.v:234: $finish called at 161000 (1ps)"
+BBO_TRACK,1,1,1,1,,34,83640,0.24,12.26,12.500,"-----------------------------------
+Total: 8  Pass: 8  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/BBO_TRACK/testbench.v:130: $finish called at 86000 (1ps)"
+EMA,1,1,1,1,76.68,179,83640,6.08,6.50,12.580,"-----------------------------------
+Total: 11  Pass: 11  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/EMA/testbench.v:146: $finish called at 410000 (1ps)"
+FAST_FIELD,1,1,1,1,640.61,34,83640,0.76,1.07,1.830,"-----------------------------------
+Total: 9  Pass: 9  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/FAST_FIELD/testbench.v:132: $finish called at 435000 (1ps)"
+FAST_MSG,1,1,1,1,108.26,68,83640,0.76,5.87,6.630,"PASS test 1: single field msg
+PASS test 2: two field msg
+PASS test 3: three field msg
+PASS test 4: four field msg
+PASS test 5: back-to-back msg A
+PASS test 6: back-to-back msg B
+PASS test 7: multi-byte fields
+-----------------------------------
+Total: 7  Pass: 7  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/FAST_MSG/testbench.v:226: $finish called at 766000 (1ps)"
+FP_ADD,1,1,1,1,,56,83640,1.84,13.36,15.200,"-----------------------------------
+Total: 15  Pass: 15  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/FP_ADD/testbench.v:107: $finish called at 150000 (1ps)"
+FP_CMP,1,1,1,1,,284,83640,3.86,14.11,17.970,"-----------------------------------
+Total: 16  Pass: 16  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/FP_CMP/testbench.v:119: $finish called at 160000 (1ps)"
+FP_DIV,1,1,1,1,199.60,339,83640,2.63,2.45,5.080,"-----------------------------------
+Total: 12  Pass: 12  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/FP_DIV/testbench.v:152: $finish called at 4035000 (1ps)"
+FP_MUL,1,1,1,1,,208,83640,7.20,22.18,29.380,"-----------------------------------
+Total: 10  Pass: 10  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/FP_MUL/testbench.v:87: $finish called at 100000 (1ps)"
+MACD,1,1,1,1,74.40,179,83640,6.08,6.25,12.330,"test 2: valid_out=1 after 35 samples OK
+  After rising: macd=000c0b signal=000b17 hist=0000f4
+  After falling: macd=ffebb8 signal=ffef7c hist=fffc3c
+  test 7: flat price MACD=1.16 near zero OK
+-----------------------------------
+Total: 8  Pass: 8  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/MACD/testbench.v:168: $finish called at 3480000 (1ps)"
+MATCH_ENGINE,1,1,1,1,,160,83640,1.20,16.28,17.480,"-----------------------------------
+Total: 8  Pass: 8  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/MATCH_ENGINE/testbench.v:127: $finish called at 96000 (1ps)"
+MINMAX,1,1,1,1,210.39,1099,83640,1.23,3.01,4.240,"-----------------------------------
+Total: 7  Pass: 7  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/MINMAX/testbench.v:132: $finish called at 640000 (1ps)"
+ORDER_BOOK_SIDE,1,1,1,1,33.32,4041,83640,6.11,15.99,22.100,"-----------------------------------
+Total: 11  Pass: 11  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/ORDER_BOOK_SIDE/testbench.v:141: $finish called at 116000 (1ps)"
+PNL_CALC,1,1,1,1,,94,83640,7.00,12.37,19.370,"-----------------------------------
+Total: 6  Pass: 6  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/PNL_CALC/testbench.v:142: $finish called at 66000 (1ps)"
+POS_CALC,1,1,1,1,226.09,180,83640,2.50,2.28,4.780,"-----------------------------------
+Total: 8  Pass: 8  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/POS_CALC/testbench.v:100: $finish called at 86000 (1ps)"
+POS_LIMIT,1,1,1,1,,290,83640,3.85,17.37,21.220,"-----------------------------------
+Total: 10  Pass: 10  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/POS_LIMIT/testbench.v:100: $finish called at 100000 (1ps)"
+PRICE_GUARD,1,1,1,1,,162,83640,3.65,14.02,17.670,"-----------------------------------
+Total: 8  Pass: 8  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/PRICE_GUARD/testbench.v:96: $finish called at 80000 (1ps)"
+PRIO_Q,1,1,1,1,97.55,783,83640,3.18,6.08,9.260,"-----------------------------------
+Total: 12  Pass: 12  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/PRIO_Q/testbench.v:129: $finish called at 136000 (1ps)"
+RATE_LIMIT,1,1,1,1,242.48,34,83640,1.25,2.69,3.940,"-----------------------------------
+Total: 13  Pass: 13  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/RATE_LIMIT/testbench.v:97: $finish called at 1117000 (1ps)"
+RSI,1,1,1,1,10.39,7585,83640,38.29,60.71,99.000,"test 1: RSI=100.00  OK (range [70.0..100.0])
+  test 2: RSI=100.00  OK (range [70.0..100.0])
+  test 3: RSI=0.00  OK (range [0.0..30.0])
+  test 4: RSI=50.00  OK (range [40.0..60.0])
+-----------------------------------
+Total: 5  Pass: 5  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/RSI/testbench.v:150: $finish called at 1950000 (1ps)"
+SMA,1,1,1,1,131.77,481,83640,2.94,4.02,6.960,"-----------------------------------
+Total: 7  Pass: 7  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/SMA/testbench.v:125: $finish called at 610000 (1ps)"
+UDP_RX,1,1,1,1,217.11,22,83640,0.93,2.56,3.490,"PASS test 1: normal 10-byte pkt
+PASS test 2: header-only pkt (8 bytes) => error
+PASS test 3: too-short pkt (3 bytes)
+PASS test 4: 12-byte pkt (4 payload bytes)
+PASS test 5: back-to-back pkt A
+PASS test 6: back-to-back pkt B
+PASS test 7: single-byte pkt => error
+-----------------------------------
+Total: 7  Pass: 7  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/UDP_RX/testbench.v:280: $finish called at 756000 (1ps)"
+VWAP,1,1,1,1,215.94,9883,83640,3.17,2.14,5.310,"-----------------------------------
+Total: 7  Pass: 7  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/VWAP/testbench.v:128: $finish called at 350000 (1ps)"

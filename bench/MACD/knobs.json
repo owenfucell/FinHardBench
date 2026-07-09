@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32], "description": "Price data width", "impact": "wider = larger multipliers in three EMA instances"}
+    },
+    "pareto_motivation": "Periods are usually fixed at 12/26/9; WIDTH determines price precision and area of the three internal EMAs"
+}

@@ -1,0 +1,7 @@
+{
+    "critical_input": "a",
+    "critical_output": "sum",
+    "type": "combinational",
+    "pipeline_stages": 0,
+    "description": "Arithmetic latency in pricing pipeline"
+}

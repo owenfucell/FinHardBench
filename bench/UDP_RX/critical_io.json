@@ -1,0 +1,7 @@
+{
+    "critical_input": "data_valid",
+    "critical_output": "payload_valid",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Header parse to payload delivery"
+}

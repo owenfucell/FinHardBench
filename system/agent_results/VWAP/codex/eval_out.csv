@@ -1,0 +1,6 @@
+task_id,syntax_ok,sim_pass,synth_ok,fpga_ok,fmax_mhz,lc_used,lc_total,timing_logic_ns,timing_routing_ns,timing_total_ns,reg2reg_ns,input_setup_ns,clk_to_output_ns,async_path_ns,sim_output
+VWAP,1,1,0,0,,,,,,,,,,,"-----------------------------------
+Total: 7  Pass: 7  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/VWAP/testbench.v:128: $finish called at 350000 (1ps)"

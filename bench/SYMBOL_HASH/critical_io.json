@@ -1,0 +1,7 @@
+{
+    "critical_input": "char_valid",
+    "critical_output": "hash_valid",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Symbol hash computation and output latency"
+}

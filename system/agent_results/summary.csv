@@ -1,0 +1,7 @@
+task,agent,sim_pass,synth_ok,fpga_ok,fmax_mhz,lc_used,elapsed_s,notes
+SMA,claude,1,0,0,,,59,
+SMA,codex,1,0,0,,,70,
+VWAP,claude,1,0,0,,,47,
+VWAP,codex,1,0,0,,,66,
+RSI,claude,1,0,0,,,171,
+RSI,codex,1,0,0,,,130,

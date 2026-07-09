@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "FIELD_COUNT": {"options": [2, 4, 6, 8], "description": "Maximum number of decoded fields per message", "impact": "more fields = more output registers and wider case logic"}
+    },
+    "pareto_motivation": "Different exchange templates have different field counts"
+}

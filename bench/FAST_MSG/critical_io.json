@@ -1,0 +1,7 @@
+{
+    "critical_input": "byte_valid",
+    "critical_output": "msg_valid",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Message decode latency"
+}

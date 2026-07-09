@@ -1,0 +1,10 @@
+task_id,syntax_ok,sim_pass,synth_ok,fpga_ok,fmax_mhz,lc_used,lc_total,timing_logic_ns,timing_routing_ns,timing_total_ns,reg2reg_ns,input_setup_ns,clk_to_output_ns,async_path_ns,sim_output
+RSI,1,1,0,0,,,,,,,,,,,"test 1: RSI=100.00  OK (range [70.0..100.0])
+  test 2: RSI=100.00  OK (range [70.0..100.0])
+  test 3: RSI=0.00  OK (range [0.0..30.0])
+  test 4: RSI=50.00  OK (range [40.0..60.0])
+-----------------------------------
+Total: 5  Pass: 5  Fail: 0
+ALL TESTS PASSED
+-----------------------------------
+/home/weiminf/2026/COLM/fintech_prelim/bench/RSI/testbench.v:150: $finish called at 1950000 (1ps)"

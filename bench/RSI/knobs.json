@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "PERIOD": {"options": [7, 14, 21, 28], "description": "RSI look-back period", "impact": "larger period = wider counters, longer initialization"},
+        "WIDTH": {"options": [16, 24, 32], "description": "Price data width", "impact": "wider = larger dividers and multipliers"}
+    },
+    "pareto_motivation": "RSI(7) for scalping, RSI(14) standard, RSI(21/28) for longer-term signals"
+}

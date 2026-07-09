@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "HASH_WIDTH": {"options": [8, 12, 16], "description": "Output hash width in bits", "impact": "wider = larger hash table, fewer collisions but more memory; narrower = compact but more collisions"}
+    },
+    "pareto_motivation": "Order book hash tables trade collision rate against BRAM usage; 256-entry tables suffice for small universes, 65536 needed for broad markets"
+}

@@ -1,0 +1,7 @@
+{
+    "critical_input": "valid_in",
+    "critical_output": "valid_out",
+    "type": "sequential",
+    "pipeline_stages": 45,
+    "description": "Greeks bundle computation latency; shares intermediates for delta/gamma/theta"
+}

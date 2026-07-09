@@ -1,0 +1,7 @@
+{
+    "critical_input": "a",
+    "critical_output": "product",
+    "type": "combinational",
+    "pipeline_stages": 0,
+    "description": "Multiplication latency in pricing"
+}

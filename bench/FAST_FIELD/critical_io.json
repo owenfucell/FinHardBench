@@ -1,0 +1,7 @@
+{
+    "critical_input": "byte_valid",
+    "critical_output": "field_valid",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Field decode latency per byte"
+}

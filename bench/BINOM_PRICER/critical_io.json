@@ -1,0 +1,7 @@
+{
+    "critical_input": "valid_in",
+    "critical_output": "valid_out",
+    "type": "sequential",
+    "pipeline_stages": "N_STEPS*(N_STEPS+1)/2 + N_STEPS + setup",
+    "description": "Binomial tree backward-induction latency; grows quadratically with N_STEPS"
+}

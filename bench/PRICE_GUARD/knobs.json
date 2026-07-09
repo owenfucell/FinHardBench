@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32], "description": "Price data width", "impact": "wider = larger subtractor for absolute difference"}
+    },
+    "pareto_motivation": "Fat-finger protection threshold precision depends on market tick size"
+}

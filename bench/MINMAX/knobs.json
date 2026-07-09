@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "WINDOW": {"options": [4, 8, 16, 32], "description": "Sliding window size", "impact": "larger window = more registers, wider comparator tree"},
+        "WIDTH": {"options": [16, 24, 32], "description": "Data width", "impact": "wider = slower comparators"}
+    },
+    "pareto_motivation": "Bollinger bands and channel breakout strategies use different lookback windows"
+}

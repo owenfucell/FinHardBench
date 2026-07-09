@@ -1,0 +1,7 @@
+{
+    "critical_input": "order_qty",
+    "critical_output": "allow",
+    "type": "combinational",
+    "pipeline_stages": 0,
+    "description": "Pre-trade risk check"
+}

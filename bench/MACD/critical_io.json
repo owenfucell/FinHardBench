@@ -1,0 +1,7 @@
+{
+    "critical_input": "valid_in",
+    "critical_output": "valid_out",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Signal generation latency"
+}

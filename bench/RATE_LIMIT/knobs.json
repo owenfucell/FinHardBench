@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "MAX_TOKENS": {"options": [4, 8, 16, 32], "description": "Token bucket capacity", "impact": "larger = wider counter, allows bigger bursts"},
+        "REFILL_CYCLES": {"options": [50, 100, 200], "description": "Clock cycles between token refills", "impact": "larger = wider cycle counter, lower sustained rate"}
+    },
+    "pareto_motivation": "Exchange rate limits vary: aggressive strategies need larger burst capacity, conservative strategies use slower refill"
+}

@@ -1,0 +1,19 @@
+{
+    "knobs": {
+        "architecture": {
+            "options": ["iterative", "pipelined"],
+            "description": "iterative: 33 cycles, low area, 1 divider | pipelined: 32 stages, high area, 1 result/cycle throughput",
+            "impact": "latency vs area/throughput tradeoff"
+        },
+        "WIDTH": {
+            "options": [16, 24, 32, 48],
+            "description": "Total fixed-point bit width (affects precision and carry chain depth)",
+            "impact": "wider = longer critical path, more LUTs"
+        }
+    },
+    "golden_variants": {
+        "iterative": "golden.v",
+        "pipelined": "golden_pipelined.v"
+    },
+    "pareto_motivation": "In HFT, if the divider is on the critical path and called frequently, pipelined is preferred despite higher area. If called rarely, iterative saves area for other logic."
+}

@@ -1,0 +1,124 @@
+{
+    "pipeline_stages": ["S0_UDP_RX", "S1_FAST_DEC", "S2_ORDER_BOOK", "S3_STRATEGY", "S4_RISK_CHK", "S5_MATCH"],
+
+    "S0_UDP_RX": {
+        "description": "UDP packet parser",
+        "knobs": {
+            "BUS_WIDTH": {
+                "options": [8, 16, 32],
+                "unit": "bits",
+                "description": "Input data bus width. 8=1byte/cycle, 32=4bytes/cycle",
+                "tradeoff": "wider bus = fewer cycles to parse header = lower latency, but more LUTs for muxing"
+            }
+        },
+        "source_module": "UDP_RX",
+        "configs": {
+            "narrow":  {"BUS_WIDTH": 8,  "expected": "low area, 8 cycles for header"},
+            "medium":  {"BUS_WIDTH": 16, "expected": "medium area, 4 cycles for header"},
+            "wide":    {"BUS_WIDTH": 32, "expected": "high area, 2 cycles for header"}
+        }
+    },
+
+    "S1_FAST_DEC": {
+        "description": "FAST protocol field decoder",
+        "knobs": {
+            "PIPELINE": {
+                "options": [0, 1],
+                "description": "0=combinational accumulate+output, 1=registered output stage",
+                "tradeoff": "pipeline=1 adds 1 cycle latency but improves Fmax"
+            }
+        },
+        "source_module": "FAST_FIELD",
+        "configs": {
+            "comb":     {"PIPELINE": 0, "expected": "lower latency cycles, lower Fmax"},
+            "pipelined": {"PIPELINE": 1, "expected": "higher Fmax, +1 cycle latency"}
+        }
+    },
+
+    "S2_ORDER_BOOK": {
+        "description": "Sorted order book with best-price tracking",
+        "knobs": {
+            "DEPTH": {
+                "options": [4, 8, 16],
+                "description": "Number of price levels maintained",
+                "tradeoff": "deeper = more comparators = lower Fmax, higher area"
+            },
+            "ARCH": {
+                "options": ["sequential", "parallel"],
+                "description": "sequential=shift-register insert, parallel=comparator-tree insert",
+                "tradeoff": "parallel has fewer insert cycles but more combinational logic"
+            }
+        },
+        "source_module": "ORDER_BOOK_SIDE",
+        "configs": {
+            "seq_4":   {"DEPTH": 4,  "ARCH": "sequential"},
+            "seq_8":   {"DEPTH": 8,  "ARCH": "sequential"},
+            "seq_16":  {"DEPTH": 16, "ARCH": "sequential"},
+            "par_4":   {"DEPTH": 4,  "ARCH": "parallel"},
+            "par_8":   {"DEPTH": 8,  "ARCH": "parallel"},
+            "par_16":  {"DEPTH": 16, "ARCH": "parallel"}
+        }
+    },
+
+    "S3_STRATEGY": {
+        "description": "Trading signal generator (EMA-based)",
+        "knobs": {
+            "TYPE": {
+                "options": ["ema", "sma"],
+                "description": "EMA=exponential moving average, SMA=simple moving average",
+                "tradeoff": "EMA uses multiplier (DSP or LUT), SMA uses adder+shifter"
+            },
+            "MUL_IMPL": {
+                "options": ["lut", "dsp"],
+                "description": "Multiplier implementation: LUT-based or DSP block",
+                "tradeoff": "DSP=faster+free LUTs but limited count, LUT=flexible but slower"
+            }
+        },
+        "source_module": "EMA",
+        "configs": {
+            "ema_lut": {"TYPE": "ema", "MUL_IMPL": "lut", "expected": "moderate area, moderate Fmax"},
+            "ema_dsp": {"TYPE": "ema", "MUL_IMPL": "dsp", "expected": "low LUT area, high Fmax"},
+            "sma":     {"TYPE": "sma", "MUL_IMPL": "lut", "expected": "no multiplier, shift-divide only"}
+        }
+    },
+
+    "S4_RISK_CHK": {
+        "description": "Pre-trade risk check (position limit + price guard)",
+        "knobs": {
+            "COMBINED": {
+                "options": [0, 1],
+                "description": "0=separate modules (parallel), 1=fused single module",
+                "tradeoff": "fused may share comparators but harder to pipeline"
+            }
+        },
+        "source_module": "POS_LIMIT",
+        "configs": {
+            "separate": {"COMBINED": 0, "expected": "two parallel combinational checks"},
+            "fused":    {"COMBINED": 1, "expected": "single module, shared logic"}
+        }
+    },
+
+    "S5_MATCH": {
+        "description": "Order matching engine",
+        "knobs": {
+            "REG_OUTPUT": {
+                "options": [0, 1],
+                "description": "0=combinational match decision, 1=registered output",
+                "tradeoff": "registered improves Fmax but adds 1 cycle"
+            }
+        },
+        "source_module": "MATCH_ENGINE",
+        "configs": {
+            "comb": {"REG_OUTPUT": 0, "expected": "zero extra latency, lower Fmax"},
+            "reg":  {"REG_OUTPUT": 1, "expected": "+1 cycle, higher Fmax"}
+        }
+    },
+
+    "total_configs": "3 × 2 × 6 × 3 × 2 × 2 = 432 combinations",
+    "evaluation": {
+        "global_fmax": "min(Fmax_i for all stages)",
+        "e2e_latency_cycles": "sum(pipeline_depth_i for all stages)",
+        "e2e_latency_ns": "e2e_latency_cycles / global_fmax",
+        "total_luts": "sum(LUTs_i for all stages)"
+    }
+}

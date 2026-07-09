@@ -1,0 +1,20 @@
+{
+    "knobs": {
+        "WIDTH": {
+            "options": [16, 24, 32, 48],
+            "description": "Fixed-point bit width (affects price range and carry chain)",
+            "impact": "wider = longer critical path in comparison and accumulation"
+        },
+        "FRAC": {
+            "options": [4, 8, 12, 16],
+            "description": "Fractional bits (affects tick granularity)",
+            "impact": "more fractional bits allow finer tick sizes"
+        },
+        "TICK_SIZE": {
+            "options": ["0.0625 (16)", "0.125 (32)", "0.25 (64)", "0.01 (~3)"],
+            "description": "Minimum price increment in Q format",
+            "impact": "smaller tick = more crossings, higher update rate"
+        }
+    },
+    "pareto_motivation": "Tick size varies by instrument: US equities use $0.01, futures use $0.25, crypto varies widely. Wider WIDTH needed for instruments with large absolute prices."
+}

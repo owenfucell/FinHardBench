@@ -1,0 +1,7 @@
+{
+    "knobs": {
+        "DEPTH": {"options": [4, 8, 16, 32], "description": "Queue capacity (number of entries)", "impact": "deeper = more comparators for insertion, longer critical path"},
+        "WIDTH": {"options": [16, 24, 32], "description": "Data/priority width", "impact": "wider = slower comparisons"}
+    },
+    "pareto_motivation": "Order book depth varies by venue; small queues suffice for top-of-book, deeper needed for full depth"
+}

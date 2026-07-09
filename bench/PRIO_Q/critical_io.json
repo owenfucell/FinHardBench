@@ -1,0 +1,7 @@
+{
+    "critical_input": "push",
+    "critical_output": "min_out",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Insert to min-readable latency"
+}

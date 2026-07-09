@@ -1,0 +1,7 @@
+{
+    "critical_input": "current_price",
+    "critical_output": "alert",
+    "type": "combinational",
+    "pipeline_stages": 0,
+    "description": "Circuit breaker response"
+}

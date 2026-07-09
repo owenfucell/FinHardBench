@@ -1,0 +1,7 @@
+{
+    "critical_input": "order_valid",
+    "critical_output": "match_valid",
+    "type": "sequential",
+    "pipeline_stages": 1,
+    "description": "Time-to-trade (most critical in HFT)"
+}

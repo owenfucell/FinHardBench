@@ -1,0 +1,23 @@
+{
+    "knobs": {
+        "architecture": {
+            "options": ["iterative", "pipelined"],
+            "description": "iterative: ~49 cycles, low area, 1 divider | pipelined: multi-stage, high area, 1 result/cycle throughput",
+            "impact": "latency vs area/throughput tradeoff"
+        },
+        "WIDTH": {
+            "options": [16, 24, 32, 48],
+            "description": "Fixed-point bit width (affects precision and division depth)",
+            "impact": "wider = longer division latency, more LUTs"
+        },
+        "FRAC": {
+            "options": [4, 8, 12, 16],
+            "description": "Fractional bits (affects average precision)",
+            "impact": "more fractional bits = finer average granularity"
+        }
+    },
+    "golden_variants": {
+        "iterative": "golden.v"
+    },
+    "pareto_motivation": "In TWAP execution, the average must be computed within the sampling interval. Faster division allows higher sampling rates. Pipelining enables overlapping computation if new samples arrive while dividing."
+}

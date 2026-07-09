@@ -1,0 +1,15 @@
+{
+    "knobs": {
+        "N_STEPS": {
+            "options": [4, 8, 16],
+            "description": "Number of time steps in the binomial tree (affects accuracy and latency)",
+            "impact": "More steps = better convergence to Black-Scholes price, but quadratic increase in cycles and linear increase in register usage"
+        },
+        "WIDTH": {
+            "options": [24, 32],
+            "description": "Total fixed-point bit width (Q(WIDTH-FRAC).FRAC)",
+            "impact": "Wider = more precision for intermediate products, longer critical path through multipliers"
+        }
+    },
+    "pareto_motivation": "In HFT, binomial pricing must complete within the market data update interval. N_STEPS=4 gives rough prices in ~10 cycles; N_STEPS=16 approaches Black-Scholes accuracy but needs ~136 cycles."
+}

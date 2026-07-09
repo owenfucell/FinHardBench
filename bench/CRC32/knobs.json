@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "BUS_WIDTH": {"options": [8, 16, 32], "description": "Bits processed per cycle", "impact": "wider = more XOR gates, higher throughput but larger combinational depth"}
+    },
+    "pareto_motivation": "Market data feeds vary in throughput requirements; wider bus reduces latency for large packets at the cost of area"
+}

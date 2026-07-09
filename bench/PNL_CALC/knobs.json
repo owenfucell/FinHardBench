@@ -1,0 +1,6 @@
+{
+    "knobs": {
+        "WIDTH": {"options": [16, 24, 32, 48], "description": "Price/position data width", "impact": "wider = larger multiplier for position * price_diff"}
+    },
+    "pareto_motivation": "P&L precision must match position and price width; wider needed for high-value portfolios"
+}

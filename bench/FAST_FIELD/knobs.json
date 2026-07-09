@@ -1,0 +1,4 @@
+{
+    "knobs": {},
+    "pareto_motivation": "No parameter knobs (protocol-defined field encoding). Parallelism (bytes/cycle) is the real knob for future variants."
+}

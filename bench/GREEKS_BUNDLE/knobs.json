@@ -1,0 +1,10 @@
+{
+    "knobs": {
+        "WIDTH": {
+            "options": [24, 32, 48],
+            "description": "Total fixed-point bit width (Q(WIDTH-FRAC).FRAC)",
+            "impact": "Wider = more precision for chained Greek computations, longer critical paths through shared multipliers"
+        }
+    },
+    "pareto_motivation": "Options market makers need all Greeks simultaneously to manage portfolio risk. Computing them as a bundle shares intermediates (d1, n(d1), sqrt(T)) saving ~40% of multiplications versus three separate calculations."
+}
